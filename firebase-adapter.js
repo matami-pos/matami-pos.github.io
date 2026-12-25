@@ -41,6 +41,11 @@ async function write(op,p,d,s){const r=fs.doc(base()+p),fl=op=='update'?flat(d):
    delete n._l;const z=diff(n,old);if(c.exists&&!Object.keys(z.a).length&&!Object.keys(z.b).length)return;if(op=='set')b.set(r,{...n,_l:id});else b.update(r,...fl,new FP('_l'),id)}
   const L=line0({p,op:op=='delete'?'delete':c.exists?'update':'create',...diff(n,old,op=='delete'?[]:nest)});if(op!='delete'&&nest.length)L.n=Object.fromEntries(nest.map(k=>[k,diff(n[k]||{},old[k]||{})]));if(s)L.s=s;if(F.quiet)L.via='restore';b.set(fs.doc(base()+'log/'+id),L);
   const q=b.commit();let bad=null;q.catch(e=>bad=e);try{return await save(q,p)}catch(e){if(bad?.code!='permission-denied'||i>=2)throw e;await new Promise(r=>setTimeout(r,200*(i+1)))}}}
+/* دمج طاولتين: الإضافة إلى الثانية وحذف الأولى دفعة واحدة، فلا يُحسب شيء مرتين إذا رُفضت إحداهما */
+F.merge=async(to,p,from,s)=>{if(!F.net)throw{code:'unavailable',message:'offline'};const rt=fs.doc(base()+to),rf=fs.doc(base()+from),o={source:'server'};let T,A;try{[T,A]=await Promise.all([rt.get(o),rf.get(o)])}catch(e){throw err(e)}if(!T.exists||!A.exists)throw err({code:'not-found',message:from});
+ const old=T.data(),src=A.data(),fl=flat(p),n=JSON.parse(JSON.stringify(old)),id=newId(),NS=NEST.floor,b=fs.batch();for(let j=0;j<fl.length;j+=2){const k=fl[j]._p;let x=n;for(const y of k.slice(0,-1))x=x[y]=obj(x[y])?x[y]:{};x[k.at(-1)]=fl[j+1]}
+ b.update(rt,...fl,new FP('_l'),id);b.set(fs.doc(base()+'log/'+id),line0({p:to,op:'update',...diff(n,old,NS),n:Object.fromEntries(NS.map(k=>[k,diff(n[k]||{},old[k]||{})]))}));
+ b.delete(rf);b.set(fs.doc(base()+'log/d_'+src._l),line0({p:from,op:'delete',...diff({},src),s}));await save(b.commit(),to)};
 /* إذا انقطعت المتابعة الحية بخطأ تُعاد وحدها، قبل إظهار الخطأ */
 const live=(q,m,f,g)=>{let off,dead=false,n=0;const go=()=>{off=q.onSnapshot({includeMetadataChanges:true},s=>{n=0;f(m(s))},e=>{if(dead)return;console.warn('live',e.code);if(++n>4)return g?.(err(e));setTimeout(()=>dead||go(),1200*n)})};go();return()=>{dead=true;off()}};
 const doc=p=>{const r=fs.doc(base()+p);return{id:r.id,path:p,
