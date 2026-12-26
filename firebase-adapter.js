@@ -103,6 +103,8 @@ F.probe=async mv=>{const R=F.role,b=base(),X='zz-test',D=p=>fs.doc(b+p),v={_test
  if(R!='acc'){w('رؤية الرواتب',ls('acc/x/wage'));w('رؤية المصاريف',ls('acc/x/exp'));w('رؤية السجل',ls('log'));w('تعديل الإعدادات',()=>D('settings/'+X).set(v));w('حذف مبيعات',()=>D('sales/'+X).delete());if(!/^c/.test(R))w('رؤية المبيعات',ls('sales'))}
  if(/^b/.test(R)){w('حذف شراء',()=>D('acc/x/moves/'+(mv||X)).delete());if(mv){w('تعديل شراء أدخله هو',()=>D('acc/x/pbuy/'+mv).update(new FP('note'),'فحص'));w('تأكيد شراء بنفسه',()=>D('acc/x/pbuy/'+mv).update(new FP('st'),'done'))}}
  const O=[];for(const[n,f]of T){let r;try{await Promise.race([f(),new Promise((_,k)=>setTimeout(()=>k({code:'timeout'}),10000))]);r='open'}catch(e){r=e.code=='permission-denied'?'ok':'?'}O.push([n,r])}return O};
+/* نبضة: تتأكد أن الخادم يرد. إذا لم يرد خلال 6 ثوانٍ والنت موجود يُعاد فتح الاتصال، فتصل الطلبات بلا تحديث الصفحة */
+F.beat=async()=>{if(!F.net||!F.role)return;let t;try{await Promise.race([fs.doc(base()+'settings/main').get({source:'server'}),new Promise((_,k)=>{t=setTimeout(()=>k({code:'timeout'}),6000)})])}catch(e){if(F.net&&/timeout|unavailable/.test(e.code)){console.warn('reconnect');F.re=(F.re||0)+1;await fs.disableNetwork();if(F.net)await fs.enableNetwork()}}finally{clearTimeout(t)}};
 F.start=()=>{if(!F.net)fs.disableNetwork().catch(()=>{});F.ping();setInterval(F.ping,8000);addEventListener('online',F.ping);addEventListener('offline',F.ping);
  if('serviceWorker'in navigator&&(location.protocol=='https:'||window.SWTEST))navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));auth.onAuthStateChanged(who)};
 auth.languageCode='ar';F.email=()=>auth.currentUser?.email||'';
