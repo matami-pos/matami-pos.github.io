@@ -101,7 +101,7 @@ F.probe=async mv=>{const R=F.role,b=base(),X='zz-test',D=p=>fs.doc(b+p),v={_test
  w('تعديل صنف بلا سطر في السجل',()=>D('products/'+X).set(v));w('تعديل سجل العمليات',()=>D('log/'+X).set(v));w('مسح من سجل العمليات',()=>D('log/'+X).delete());
  if(!F.own){w('قراءة بيانات مطعم آخر',()=>fs.doc('r/'+X+'/settings/main').get({source:'server'}));w('الكتابة في مطعم آخر',()=>fs.doc('r/'+X+'/sales/'+X).set(v));w('رؤية حسابات الدخول',()=>fs.collection('logins').limit(1).get({source:'server'}));w('إعطاء نفسه صلاحية',()=>fs.doc('roles/'+F.me.uid).set({role:'acc',rids:[F.rid]}))}
  if(R!='acc'){w('رؤية الرواتب',ls('acc/x/wage'));w('رؤية المصاريف',ls('acc/x/exp'));w('رؤية السجل',ls('log'));w('تعديل الإعدادات',()=>D('settings/'+X).set(v));w('حذف مبيعات',()=>D('sales/'+X).delete());if(!/^c/.test(R))w('رؤية المبيعات',ls('sales'))}
- if(/^b/.test(R)){w('حذف شراء',()=>D('acc/x/moves/'+(mv||X)).delete());if(mv)w('تعديل شراء أدخله هو',()=>D('acc/x/moves/'+mv).update(new FP('note'),'فحص'))}
+ if(/^b/.test(R)){w('حذف شراء',()=>D('acc/x/moves/'+(mv||X)).delete());if(mv){w('تعديل شراء أدخله هو',()=>D('acc/x/pbuy/'+mv).update(new FP('note'),'فحص'));w('تأكيد شراء بنفسه',()=>D('acc/x/pbuy/'+mv).update(new FP('st'),'done'))}}
  const O=[];for(const[n,f]of T){let r;try{await Promise.race([f(),new Promise((_,k)=>setTimeout(()=>k({code:'timeout'}),10000))]);r='open'}catch(e){r=e.code=='permission-denied'?'ok':'?'}O.push([n,r])}return O};
 F.start=()=>{if(!F.net)fs.disableNetwork().catch(()=>{});F.ping();setInterval(F.ping,8000);addEventListener('online',F.ping);addEventListener('offline',F.ping);
  if('serviceWorker'in navigator&&(location.protocol=='https:'||window.SWTEST))navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));auth.onAuthStateChanged(who)};
